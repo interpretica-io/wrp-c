@@ -1484,6 +1484,12 @@ static void decodeRequest( msgpack_object deserialized, struct req_res_t **decod
     while( i < deserialized.via.map.size ) {
         msgpack_object keyType = p->key;
         msgpack_object ValueType = p->val;
+        if( MSGPACK_OBJECT_STR != keyType.type ) {
+            WRP_ERROR("Key is not a string\n" );
+            p++;
+            i++;
+            continue;
+        }
         keySize = keyType.via.str.size;
         keyString = ( char* ) malloc( keySize + 1 );
 		if(keyString != NULL)
@@ -1712,16 +1718,19 @@ static void decodeRequest( msgpack_object deserialized, struct req_res_t **decod
 		                        tmpdecodeReq->headers = ( headers_t * ) malloc( sizeof( headers_t )
 		                                                + sizeof( char * ) * array.size );
 								if(tmpdecodeReq->headers != NULL){
-				                    tmpdecodeReq->headers->count = array.size;
+				                    tmpdecodeReq->headers->count = 0;
 
 				                    for( cnt = 0; cnt < array.size; cnt++, ptr++ ) {
-				                        tmpdecodeReq->headers->headers[cnt] = ( char * ) malloc( ptr->via.str.size + 1 );
-										if(tmpdecodeReq->headers->headers[cnt] != NULL)
-										{
-						                    memset( tmpdecodeReq->headers->headers[cnt], 0, ptr->via.str.size + 1 );
-						                    memcpy( tmpdecodeReq->headers->headers[cnt], ptr->via.str.ptr, ptr->via.str.size );
-						                    WRP_DEBUG("tmpdecodeReq->headers[%d] %s\n", cnt, tmpdecodeReq->headers->headers[cnt] );
-										}
+				                        char *item;
+
+				                        if( MSGPACK_OBJECT_STR != ptr->type ) {
+				                            WRP_ERROR("Item of headers is not a string\n" );
+				                            continue;
+				                        }
+				                        item = strndup( ptr->via.str.ptr, ptr->via.str.size );
+				                        if( NULL != item ) {
+				                            tmpdecodeReq->headers->headers[tmpdecodeReq->headers->count++] = item;
+				                        }
 				                    }
 								}
 		                    }else if( strcmp( keyName, WRP_PARTNER_IDS.name ) == 0 ) {
@@ -1732,15 +1741,19 @@ static void decodeRequest( msgpack_object deserialized, struct req_res_t **decod
 		                        tmpdecodeReq->partner_ids = ( partners_t * ) malloc( sizeof( partners_t )
 		                                                + sizeof( char * ) * array.size );
 								if(tmpdecodeReq->partner_ids != NULL){
-				                    tmpdecodeReq->partner_ids->count = array.size;
+				                    tmpdecodeReq->partner_ids->count = 0;
 
 				                    for( cnt = 0; cnt < array.size; cnt++, ptr++ ) {
-				                        tmpdecodeReq->partner_ids->partner_ids[cnt] = ( char * ) malloc( ptr->via.str.size + 1 );
-										if(tmpdecodeReq->partner_ids->partner_ids[cnt] != NULL){
-						                    memset( tmpdecodeReq->partner_ids->partner_ids[cnt], 0, ptr->via.str.size + 1 );
-						                    memcpy( tmpdecodeReq->partner_ids->partner_ids[cnt], ptr->via.str.ptr, ptr->via.str.size );
-						                    WRP_DEBUG("tmpdecodeReq->partner_ids[%d] %s\n", cnt, tmpdecodeReq->partner_ids->partner_ids[cnt] );
-										}
+				                        char *item;
+
+				                        if( MSGPACK_OBJECT_STR != ptr->type ) {
+				                            WRP_ERROR("Item of partner_ids is not a string\n" );
+				                            continue;
+				                        }
+				                        item = strndup( ptr->via.str.ptr, ptr->via.str.size );
+				                        if( NULL != item ) {
+				                            tmpdecodeReq->partner_ids->partner_ids[tmpdecodeReq->partner_ids->count++] = item;
+				                        }
 				                    }
 								}
 		                    } else {
