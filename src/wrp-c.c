@@ -1940,6 +1940,7 @@ static ssize_t __wrp_bytes_to_struct( const void *bytes, const size_t length,
         msgpack_zone mempool;
         msgpack_object deserialized;
         msgpack_unpack_return unpack_ret;
+        int zone_live = 1;
 
         memset( msg, 0, sizeof( wrp_msg_t ) );
         memset( decodeReq, 0, sizeof( struct req_res_t ) );
@@ -1955,11 +1956,13 @@ static ssize_t __wrp_bytes_to_struct( const void *bytes, const size_t length,
             case MSGPACK_UNPACK_SUCCESS:
                 //msgpack_object_print( stdout, deserialized );
                 //puts("");
-                if( deserialized.via.map.size != 0 ) {
+                if( (MSGPACK_OBJECT_MAP == deserialized.type) &&
+                    (deserialized.via.map.size != 0) ) {
                     decodeRequest( deserialized, &decodeReq );
                 }
 
                 msgpack_zone_destroy( &mempool );
+                zone_live = 0;
 
                 switch( decodeReq->msgType ) {
                     case WRP_MSG_TYPE__AUTH:
@@ -2083,7 +2086,9 @@ static ssize_t __wrp_bytes_to_struct( const void *bytes, const size_t length,
                 break;
         }
 
-        msgpack_zone_destroy( &mempool );
+        if( zone_live ) {
+            msgpack_zone_destroy( &mempool );
+        }
     } else {
         WRP_ERROR("Memory allocation failed\n" );
     }
